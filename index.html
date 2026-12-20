@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>造梦西游3 · 大闹天庭篇</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="造梦西游3">
+<meta name="theme-color" content="#0b0b12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  #container { position: absolute; inset: 0; background: #000; }
+  #container ruffle-player { width: 100%; height: 100%; display: block; }
+
+  /* ---------- 虚拟按键 ---------- */
+  #pad { position: absolute; inset: 0; pointer-events: none; z-index: 10; opacity: .92; }
+  #pad.hidden { display: none; }
+  .kc { pointer-events: auto; position: absolute; display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; border-radius: 50%;
+    background: rgba(20, 22, 34, .42); border: 1.5px solid rgba(255, 255, 255, .38);
+    box-shadow: 0 2px 6px rgba(0,0,0,.35); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+    touch-action: none; transition: transform .04s, background .06s; }
+  .kc.down { background: rgba(255, 196, 0, .72); border-color: #fff; color: #1a1200; transform: scale(.93); }
+  .kc small { font-size: 9px; font-weight: 500; opacity: .8; margin-top: 1px; }
+  .kc .lbl { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+
+  /* 方向键：左下角十字 */
+  .dpad { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); width: 190px; height: 190px; }
+  .dpad .kc { width: 62px; height: 62px; font-size: 22px; }
+  .dpad .w { left: 64px; top: 0; }
+  .dpad .a { left: 0; top: 64px; }
+  .dpad .s { left: 64px; top: 128px; }
+  .dpad .d { left: 128px; top: 64px; }
+
+  /* 右侧动作键 */
+  .acts { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); width: 250px; height: 196px; }
+  .acts .kc { width: 58px; height: 58px; font-size: 15px; }
+  .acts .atk { right: 0; bottom: 0; width: 78px !important; height: 78px !important; font-size: 21px;
+    background: rgba(255, 90, 60, .5); border-color: rgba(255, 190, 170, .8); }
+  .acts .jmp { right: 84px; bottom: 2px; background: rgba(80, 170, 255, .42); }
+  .acts .ult { right: 6px; bottom: 86px; width: 70px !important; height: 70px !important; font-size: 15px;
+    background: rgba(190, 90, 255, .45); border-color: rgba(225, 180, 255, .8); }
+  .acts .s1 { right: 96px; bottom: 86px; }
+  .acts .s2 { right: 158px; bottom: 42px; }
+  .acts .s3 { right: 190px; bottom: 108px; }
+  .acts .s4 { right: 122px; bottom: 146px; }
+  .acts .s5 { right: 60px; bottom: 166px; width: 46px !important; height: 46px !important; font-size: 12px; }
+  .acts .s6 { right: 0; bottom: 166px; width: 46px !important; height: 46px !important; font-size: 12px; background: rgba(60, 200, 140, .4); }
+
+  /* ---------- 顶部工具条（加速齿轮） ---------- */
+  #toolbar { position: absolute; top: max(6px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    z-index: 20; display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 18px;
+    background: rgba(12, 14, 24, .62); border: 1px solid rgba(255,255,255,.18); color: #ffe9a8; font-size: 13px;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); pointer-events: auto; white-space: nowrap; }
+  #toolbar .tag { font-weight: 700; letter-spacing: .5px; }
+  #speedVal { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 800; color: #ffd23f; font-size: 15px; }
+  #speed { -webkit-appearance: none; appearance: none; width: 150px; height: 22px; background: transparent; margin: 0; touch-action: none; }
+  #speed::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, #ff9f1c, #ffd23f 55%, #ff4d4d); }
+  #speed::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; margin-top: -9px;
+    background: #fff; border: 2px solid #ff9f1c; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  #speed::-moz-range-track { height: 6px; border-radius: 3px; background: #ff9f1c; }
+  #speed::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid #ff9f1c; }
+  #padToggle { pointer-events: auto; cursor: pointer; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1);
+    color: #fff; border-radius: 12px; font-size: 12px; padding: 3px 8px; }
+
+  /* ---------- 启动/提示层 ---------- */
+  #splash { position: absolute; inset: 0; z-index: 40; background: radial-gradient(circle at 50% 35%, #23244a 0%, #090a14 70%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; transition: opacity .5s; }
+  #splash.gone { opacity: 0; pointer-events: none; }
+  #splash h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 3px; color: #ffd23f; text-shadow: 0 0 18px rgba(255,180,0,.55);
+    font-family: "STKaiti", "KaiTi", "PingFang SC", serif; }
+  #splash p { margin: 0; font-size: 13px; color: #b9bcd8; }
+  .loader { margin-top: 18px; width: 190px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; }
+  .loader i { display: block; height: 100%; width: 0%; border-radius: 3px; background: linear-gradient(90deg, #ff9f1c, #ffd23f); transition: width .25s; }
+  #splashTip { margin-top: 12px; font-size: 12px; color: #8e91b5; max-width: 80vw; text-align: center; line-height: 1.6; }
+
+  /* 竖屏时提示横屏 */
+  #rotate { display: none; position: absolute; inset: 0; z-index: 60; background: rgba(5, 6, 12, .94); color: #fff;
+    flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+  #rotate b { font-size: 20px; color: #ffd23f; }
+  #rotate span { font-size: 13px; color: #b9bcd8; }
+  @media (orientation: portrait) { #rotate { display: flex; } }
+</style>
+</head>
+<body>
+
+<div id="container"></div>
+
+<!-- 虚拟按键层 -->
+<div id="pad">
+  <div class="dpad">
+    <div class="kc w" data-code="KeyW" data-key="w" data-kc="87">▲</div>
+    <div class="kc a" data-code="KeyA" data-key="a" data-kc="65">◀</div>
+    <div class="kc s" data-code="KeyS" data-key="s" data-kc="83">▼</div>
+    <div class="kc d" data-code="KeyD" data-key="d" data-kc="68">▶</div>
+  </div>
+  <div class="acts">
+    <div class="kc s4" data-code="KeyY" data-key="y" data-kc="89"><span class="lbl">技5<small>Y</small></span></div>
+    <div class="kc s3" data-code="KeyO" data-key="o" data-kc="79"><span class="lbl">技3<small>O</small></span></div>
+    <div class="kc s2" data-code="KeyI" data-key="i" data-kc="73"><span class="lbl">技2<small>I</small></span></div>
+    <div class="kc s1" data-code="KeyL" data-key="l" data-kc="76"><span class="lbl">技4<small>L</small></span></div>
+    <div class="kc s5" data-code="KeyU" data-key="u" data-kc="85"><span class="lbl">技1<small>U</small></span></div>
+    <div class="kc s6" data-code="KeyH" data-key="h" data-kc="72"><span class="lbl">法宝<small>H</small></span></div>
+    <div class="kc jmp" data-code="KeyK" data-key="k" data-kc="75"><span class="lbl">跳跃<small>K</small></span></div>
+    <div class="kc ult" data-code="Space" data-key=" " data-kc="32"><span class="lbl">无双<small>空格</small></span></div>
+    <div class="kc atk" data-code="KeyJ" data-key="j" data-kc="74"><span class="lbl">攻击<small>J</small></span></div>
+  </div>
+</div>
+
+<!-- 加速齿轮 -->
+<div id="toolbar">
+  <span class="tag">⚡加速齿轮</span>
+  <input id="speed" type="range" min="1" max="4" step="0.25" value="1" list="ticks">
+  <datalist id="ticks"><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option></datalist>
+  <span id="speedVal">×1.00</span>
+  <button id="padToggle" type="button">隐藏按键</button>
+</div>
+
+<!-- 启动加载层 -->
+<div id="splash">
+  <h1>造梦西游3</h1>
+  <p>大闹天庭篇 · 离线网页版</p>
+  <div class="loader"><i id="bar"></i></div>
+  <div id="splashTip">首次打开需加载约 33MB 资源，请稍候…</div>
+</div>
+
+<!-- 竖屏提示 -->
+<div id="rotate"><b>请把手机横过来 ↻</b><span>本游戏为横屏 960×590 画面<br>横屏 + 全屏（添加到主屏幕）体验最佳</span></div>
+
+<script>
+/* ============================================================
+   A. 加速齿轮（1–4 倍变速）
+   原理：在 Ruffle 启动前接管 performance.now() 与 requestAnimationFrame 的
+   时间戳，把「虚拟时钟」按倍速累加。Ruffle 内核每帧按时间差推进 SWF 帧，
+   虚拟时间变快 → 游戏逻辑、动画、冷却、怪物 AI 一起变快（真正的全局变速）。
+   采用增量累加而非直接乘，拖动滑块时不会产生时间跳变。
+   ============================================================ */
+(function () {
+  var perf = window.performance;
+  var origNow = perf.now.bind(perf);
+  var speed = 1, lastReal = origNow(), virt = 0;
+  function vnow() {
+    var r = origNow();
+    var d = r - lastReal;
+    if (d > 0) { virt += d * speed; lastReal = r; }
+    return virt;
+  }
+  try { perf.now = function () { return vnow(); }; } catch (e) {}
+  var origRAF = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = function (cb) { return origRAF(function () { cb(vnow()); }); };
+  window.__zmSetSpeed = function (s) {
+    s = Number(s); if (!(s >= 1)) s = 1; if (s > 4) s = 4;
+    vnow(); speed = s; return speed;
+  };
+  window.__zmGetSpeed = function () { return speed; };
+})();
+</script>
+
+<script>
+/* ============================================================
+   B. 4399 平台页垫片（离线"已登录"身份）
+   ============================================================ */
+(function () {
+  var UID = "10000001", UNAME = "localplayer";
+  var fns = {
+    "UniLogin.getUid": function () { return UID; },
+    "UniLogin.getUname": function () { return UNAME; },
+    "UniLogin.getDisplayNameText": function () { return UNAME; },
+    "UniLogin.getUserLoginType": function () { return "本地离线"; },
+    "get4399id": function () { return "10521"; },
+    "getGameInfo": function () { return "960|590|10521|造梦西游3"; },
+    "ctrlInitCompleted": function () { return ""; },
+    "loginSuccess": function () { return ""; },
+    "logoutSuccess": function () { return ""; },
+    "changeScore": function () { return ""; },
+    "submitScore": function () { return ""; },
+    "returnListData": function () { return ""; },
+    "UniLogin.showPopupLogin": function () { return ""; }
+  };
+  window.UniLogin = window.UniLogin || {};
+  Object.keys(fns).forEach(function (k) {
+    var orig = fns[k];
+    window[k] = function () { return orig.apply(null, arguments); };
+    if (k.indexOf(".") > 0) { var p = k.split("."); window[p[0]][p[1]] = window[k]; }
+  });
+  // 4399 统计/广告接口：离线环境下直接吞掉，避免报错
+  window.$4399Statistics = window.$4399Statistics || { send: function () {} };
+})();
+</script>
+
+<script src="ruffle/ruffle.js"></script>
+<script>
+/* ============================================================
+   C. 虚拟按键 → 键盘事件
+   ============================================================ */
+(function () {
+  var pad = document.getElementById('pad');
+  var held = {}; // pointerId -> {el, d}
+
+  function makeEv(type, code, key, kc) {
+    var ev;
+    try {
+      ev = new KeyboardEvent(type, { key: key, code: code, keyCode: kc, which: kc, bubbles: true, cancelable: true });
+    } catch (e) {
+      ev = document.createEvent('KeyboardEvent');
+      ev.initKeyboardEvent(type, true, true, window, key, 0, '', false);
+    }
+    try { Object.defineProperty(ev, 'keyCode', { get: function () { return kc; } }); } catch (e) {}
+    try { Object.defineProperty(ev, 'which', { get: function () { return kc; } }); } catch (e) {}
+    return ev;
+  }
+  function fire(type, d) {
+    var ev = makeEv(type, d.code, d.key, d.kc);
+    try { window.dispatchEvent(ev); } catch (e) {}
+    try { document.dispatchEvent(makeEv(type, d.code, d.key, d.kc)); } catch (e) {}
+    var p = document.querySelector('#container ruffle-player');
+    if (p) { try { p.dispatchEvent(makeEv(type, d.code, d.key, d.kc)); } catch (e) {} }
+  }
+  function press(el, ptrId) {
+    var d = { code: el.dataset.code, key: el.dataset.key, kc: Number(el.dataset.kc) };
+    if (held[ptrId]) release(ptrId);
+    held[ptrId] = { el: el, d: d };
+    el.classList.add('down');
+    fire('keydown', d);
+  }
+  function release(ptrId) {
+    var h = held[ptrId]; if (!h) return;
+    delete held[ptrId];
+    h.el.classList.remove('down');
+    fire('keyup', h.d);
+  }
+  pad.querySelectorAll('.kc').forEach(function (el) {
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      press(el, e.pointerId);
+    });
+    el.addEventListener('pointerup', function (e) { e.preventDefault(); release(e.pointerId); });
+    el.addEventListener('pointercancel', function (e) { release(e.pointerId); });
+    el.addEventListener('lostpointercapture', function (e) { release(e.pointerId); });
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  });
+  window.addEventListener('blur', function () { Object.keys(held).forEach(release); });
+
+  var tg = document.getElementById('padToggle');
+  tg.addEventListener('click', function () {
+    pad.classList.toggle('hidden');
+    tg.textContent = pad.classList.contains('hidden') ? '显示按键' : '隐藏按键';
+  });
+})();
+
+/* ============================================================
+   D. 加速滑块 UI
+   ============================================================ */
+(function () {
+  var sl = document.getElementById('speed'), val = document.getElementById('speedVal');
+  function apply() {
+    var v = Number(sl.value);
+    if (window.__zmSetSpeed) window.__zmSetSpeed(v);
+    val.textContent = '×' + v.toFixed(2);
+  }
+  sl.addEventListener('input', apply);
+  sl.addEventListener('change', apply);
+  apply();
+})();
+
+/* ============================================================
+   E. Service Worker + Ruffle 启动
+   ============================================================ */
+window.addEventListener('load', function () {
+  var bar = document.getElementById('bar'), tip = document.getElementById('splashTip'), splash = document.getElementById('splash');
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      function ask() {
+        if (!reg.active) return;
+        var ch = new MessageChannel();
+        ch.port1.onmessage = function (ev) {
+          if (ev.data && ev.data.type === 'progress') {
+            bar.style.width = Math.round(ev.data.done / ev.data.total * 100) + '%';
+            tip.textContent = '正在缓存资源 ' + ev.data.done + ' / ' + ev.data.total + ' …';
+          } else if (ev.data && ev.data.type === 'done') {
+            bar.style.width = '100%'; tip.textContent = '资源已就绪，可离线游玩';
+          }
+        };
+        reg.active.postMessage({ type: 'precache' }, [ch.port2]);
+      }
+      if (reg.active) ask(); else reg.addEventListener('updatefound', function () { setTimeout(ask, 1500); });
+      setTimeout(ask, 1200);
+    }).catch(function (e) { console.log('SW fail', e); });
+  }
+
+  window.RufflePlayer = window.RufflePlayer || {};
+  window.RufflePlayer.config = {
+    autoplay: "on", unmuteOverlay: "hidden", letterbox: "on", scale: "showAll",
+    warnOnUnsupportedContent: false, showSwfDownload: false, openUrlMode: "allow",
+    allowScriptAccess: true, allowNetworking: "all"
+  };
+  var ruffle = window.RufflePlayer.newest();
+  var player = ruffle.createPlayer();
+  player.style.width = "100%"; player.style.height = "100%";
+  document.getElementById("container").appendChild(player);
+  player.load({ url: "zmxy3.swf" }).then(function () {
+    tip.textContent = '加载完成，点击画面开始';
+    setTimeout(function () { splash.classList.add('gone'); }, 600);
+  }).catch(function (e) {
+    console.log('load err', e);
+    setTimeout(function () { splash.classList.add('gone'); }, 1500);
+  });
+  var tries = 0;
+  var iv = setInterval(function () {
+    try {
+      var pc = document.getElementById('container').firstElementChild;
+      if (pc && pc.shadowRoot) {
+        pc.shadowRoot.querySelectorAll('*').forEach(function (e) {
+          if (e.id === 'hardware-acceleration-modal' || e.id === 'message-overlay' || (e.classList && e.classList.contains('modal'))) e.style.display = 'none';
+        });
+      }
+    } catch (e) {}
+    if (++tries > 200) clearInterval(iv);
+  }, 300);
+});
+</script>
+</body>
+</html>
